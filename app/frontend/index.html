@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>J.A.R.V.I.S.</title>
+<style>
+:root{--c:#38c8ff;--c2:#1b7cff;--o:#ff9a2e;--bg:#02060d;--glass:rgba(6,24,44,.55);--line:rgba(56,200,255,.45)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:#cfefff;font-family:"Segoe UI",system-ui,sans-serif}
+body{background:linear-gradient(rgba(2,6,13,.72),rgba(2,6,13,.88)),url(/assets/bg.png) center/cover fixed}
+.app{display:grid;grid-template-columns:270px 1fr 300px;grid-template-rows:auto 1fr auto;gap:12px;height:100vh;padding:12px}
+nav{grid-column:1/4;display:flex;gap:6px;flex-wrap:wrap;align-items:center;border:1px solid var(--line);background:var(--glass);padding:8px 14px;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+nav b{letter-spacing:.35em;color:var(--c);margin-right:auto;text-shadow:0 0 12px var(--c)}
+nav button{background:none;border:0;color:#9fdcff;padding:6px 12px;cursor:pointer;font:inherit}
+nav button.on{color:#fff;border-bottom:2px solid var(--o)}
+.panel{border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(8px);padding:12px;overflow:auto;box-shadow:inset 0 0 24px rgba(56,200,255,.08)}
+.panel h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--c);letter-spacing:.08em}
+.bar{height:6px;background:rgba(56,200,255,.15);margin:3px 0 10px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--c2),var(--c));transition:width .6s}
+.row{display:flex;justify-content:space-between;font-size:13px;margin-top:6px}
+.center{display:flex;flex-direction:column;align-items:center;min-height:0}
+canvas{width:min(46vh,100%);aspect-ratio:1;flex:none}
+#status{color:var(--o);letter-spacing:.3em;font-size:12px;margin:-6px 0 6px}
+#log{flex:1;width:100%;max-width:720px;overflow:auto;padding:6px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.m{padding:8px 12px;font-size:14px;line-height:1.45;max-width:85%;white-space:pre-wrap;border-left:2px solid var(--c);background:rgba(56,200,255,.07)}
+.m.u{align-self:flex-end;border-left:0;border-right:2px solid var(--o);background:rgba(255,154,46,.08)}
+.bottom{grid-column:1/4;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{background:rgba(2,12,24,.8);border:1px solid var(--line);color:#e8f8ff;padding:9px 12px;font:inherit}
+#txt{flex:1;min-width:180px}
+.btn{background:rgba(56,200,255,.12);border:1px solid var(--c);color:#dff6ff;padding:9px 14px;cursor:pointer;font:inherit}
+.btn:hover{background:rgba(56,200,255,.3)}.btn.rec{background:var(--o);color:#000;border-color:var(--o)}
+.chips button{font-size:12px;padding:6px 10px}
+.item{display:flex;gap:6px;align-items:center;font-size:13px;padding:4px 0;border-bottom:1px solid rgba(56,200,255,.12)}
+.item span{flex:1}.item.done span{text-decoration:line-through;opacity:.5}.item button{background:none;border:0;color:#ff7a5c;cursor:pointer}
+.tab{display:none}.tab.on{display:block}
+.view{display:none;grid-column:1/4;grid-row:2}.view.on{display:block}
+.off{color:#ff7a5c}.okc{color:#5dffb0}
+@media(max-width:900px){.app{grid-template-columns:1fr;height:auto}nav,.bottom{grid-column:1}.panel{max-height:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="app">
+<nav><b>J.A.R.V.I.S.</b>
+<button class="on" data-v="home">Home</button><button data-v="memory">Memory</button><button data-v="tasks">Tasks</button><button data-v="activity">Activity</button><button data-v="settings">Settings</button></nav>
+
+<aside class="panel" id="left" data-home>
+<h3>SYSTEM</h3>
+<div class="row"><span>Time</span><span id="clock"></span></div><div class="row"><span>Uptime</span><span id="up">–</span></div>
+<div class="row"><span>Processes</span><span id="proc">–</span></div><br>
+<div class="row"><span>CPU</span><span id="cpuv">–</span></div><div class="bar"><i id="cpu"></i></div>
+<div class="row"><span>RAM</span><span id="ramv">–</span></div><div class="bar"><i id="ram"></i></div>
+<div class="row"><span>Storage</span><span id="diskv">–</span></div><div class="bar"><i id="disk"></i></div>
+<div class="row"><span>Network ↓</span><span id="down">–</span></div><div class="row"><span>Network ↑</span><span id="upl">–</span></div>
+<br><h3>CONNECTIONS</h3>
+<div class="row"><span>Local AI</span><span id="sAI">–</span></div>
+<div class="row"><span>Camera</span><span id="sCam">–</span></div>
+<div class="row"><span>Hands</span><span id="sHand">–</span></div>
+</aside>
+
+<main class="center" id="mid">
+<canvas id="core" width="700" height="700"></canvas>
+<div id="status">STANDBY</div>
+<div id="log"></div>
+</main>
+
+<aside class="panel" id="right">
+<h3>TASKS</h3><div id="rtasks"></div>
+<br><h3>MEMORY</h3><div id="rmem" style="font-size:13px;opacity:.85"></div>
+</aside>
+
+<section class="panel view" id="v-memory"><h3>STORED MEMORIES</h3>
+<div class="bottom"><input id="newmem" placeholder="Something JARVIS should remember" style="flex:1"><button class="btn" onclick="addMem()">Save memory</button></div><div id="memlist"></div></section>
+<section class="panel view" id="v-tasks"><h3>TASKS</h3>
+<div class="bottom"><input id="newtask" placeholder="New task" style="flex:1"><input id="newdue" type="date"><button class="btn" onclick="addTask()">Add task</button></div><div id="tasklist"></div></section>
+<section class="panel view" id="v-activity"><h3>ACTIVITY LOG</h3><div id="logs"></div></section>
+<section class="panel view" id="v-settings"><h3>SETTINGS</h3>
+<p>Everything runs on this device. No API keys needed.</p>
+<h3 style="margin-top:20px">VOICE</h3>
+<div class="bottom"><label>Voice <select id="voice"></select></label><label>Speed <input id="rate" type="range" min=".6" max="1.6" step=".1" value="1"></label><label>Volume <input id="vol" type="range" min="0" max="1" step=".1" value="1"></label>
+<label><input type="checkbox" id="speak" checked> Speak replies</label></div>
+<h3 style="margin-top:20px">LEARN (needs internet)</h3>
+<div class="bottom"><input id="topics" placeholder="solar power, first aid" style="flex:1"><button class="btn" id="learn">Learn 10 pages</button></div><p id="lstat"></p>
+<h3 style="margin-top:20px">DATA</h3><button class="btn" onclick="fetch('/api/history',{method:'DELETE'}).then(()=>{$('log').innerHTML=''})">Clear conversation history</button>
+</section>
+
+<div class="bottom" id="bot">
+<button class="btn" id="mic">🎙 Hold to talk</button>
+<input id="txt" placeholder="Type a command for JARVIS…" autocomplete="off">
+<button class="btn" id="send">Send</button><button class="btn" id="stop">Stop speaking</button>
+<span class="chips" style="display:flex;gap:6px;flex-wrap:wrap">
+<button class="btn" data-q="Give me a summary of my day and open tasks.">Daily summary</button>
+<button class="btn" data-q="Explain something fascinating about astronomy.">Science</button>
+<button class="btn" data-q="Help me break down a project into steps.">Plan a project</button></span>
+<small id="micst">Mic: off</small>
+</div></div>
+
+<script>
+// Keep the page working on browsers without speech output
+if(!window.speechSynthesis){window.speechSynthesis={getVoices:()=>[],cancel(){},speak(u){u.onend&&u.onend()}};window.SpeechSynthesisUtterance=function(){}}
+const $=id=>document.getElementById(id),j=(u,o)=>fetch(u,o).then(async r=>{if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||r.statusText);return r.json()});
+const post=(u,b,m='POST')=>j(u,{method:m,headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+let state='idle';const setState=s=>{state=s;$('status').textContent={idle:'STANDBY',listen:'LISTENING',think:'THINKING',speak:'SPEAKING'}[s]};
+
+// ---- core animation
+const cv=$('core'),x=cv.getContext('2d');let t=0;
+function draw(){t+=.01;const W=700,c=W/2;x.clearRect(0,0,W,W);
+const amp={idle:.02,listen:.12,think:.06,speak:.16}[state],col=state==='think'?'#ff9a2e':'#38c8ff';
+x.lineCap='round';x.shadowColor=col;x.shadowBlur=14;
+[[290,2,0,5,1],[250,1.5,1,9,-1.4],[210,3,2,3,.8],[170,1,3,14,-.6]].forEach(([r,w,s,n,sp])=>{x.strokeStyle=col;x.lineWidth=w;
+for(let i=0;i<n;i++){const a=t*sp+i*(Math.PI*2/n)+s,l=Math.PI*2/n*.62;x.beginPath();x.arc(c,c,r,a,a+l);x.stroke()}});
+x.lineWidth=2;x.beginPath();for(let i=0;i<=120;i++){const a=i/120*Math.PI*2,r=118+Math.sin(a*9+t*8)*amp*100*(state==='idle'?.4:1)+Math.sin(a*5-t*5)*amp*60;
+const px=c+Math.cos(a)*r,py=c+Math.sin(a)*r;i?x.lineTo(px,py):x.moveTo(px,py)}x.closePath();x.stroke();
+x.fillStyle=col;x.shadowBlur=30;x.globalAlpha=.15+amp;x.beginPath();x.arc(c,c,100,0,7);x.fill();x.globalAlpha=1;
+x.shadowBlur=0;x.fillStyle='#e8fbff';x.font='600 34px Segoe UI';x.textAlign='center';x.fillText('JARVIS',c,c+12);requestAnimationFrame(draw)}draw();
+
+// ---- chat
+function addMsg(role,text){const d=document.createElement('div');d.className='m '+(role==='user'?'u':'');d.textContent=text;$('log').append(d);$('log').scrollTop=1e9}
+async function ask(q){if(!q.trim())return;addMsg('user',q);$('txt').value='';setState('think');
+try{const r=await post('/api/chat',{message:q});addMsg('assistant',r.reply);say(r.reply)}catch(e){addMsg('assistant','⚠ '+e.message);setState('idle')}}
+$('send').onclick=()=>ask($('txt').value);$('txt').onkeydown=e=>{if(e.key==='Enter')ask($('txt').value)};
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>ask(b.dataset.q));
+
+// ---- speech out (browser voices; swap for the audio API later)
+let voices=[];function loadVoices(){voices=speechSynthesis.getVoices().filter(v=>v.localService);$('voice').innerHTML=voices.map((v,i)=>`<option value=${i}>${v.name} (${v.lang})</option>`).join('');
+const uk=voices.findIndex(v=>/en-GB/.test(v.lang));if(uk>=0)$('voice').value=uk}
+speechSynthesis.onvoiceschanged=loadVoices;loadVoices();
+function say(text){if(!$('speak').checked){setState('idle');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/[*#`]/g,''));
+u.voice=voices[$('voice').value]||null;u.rate=+$('rate').value;u.volume=+$('vol').value;u.onstart=()=>setState('speak');u.onend=u.onerror=()=>{setState('idle');};speechSynthesis.speak(u)}
+$('stop').onclick=()=>{speechSynthesis.cancel();setState('idle')};
+
+// ---- speech in: hold-to-talk records audio and sends it to Groq Whisper
+let rec,chunks=[];
+async function micStart(){try{const s=await navigator.mediaDevices.getUserMedia({audio:true});rec=new MediaRecorder(s);chunks=[];speechSynthesis.cancel();
+rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=async()=>{s.getTracks().forEach(t=>t.stop());$('micst').textContent='Mic: off';$('mic').classList.remove('rec');setState('think');
+const f=new FormData();f.append('file',new Blob(chunks,{type:'audio/webm'}),'a.webm');
+try{const r=await j('/api/stt',{method:'POST',body:f});ask(r.text)}catch(e){addMsg('assistant','⚠ '+e.message);setState('idle')}};
+rec.start();setState('listen');$('micst').textContent='Mic: recording';$('mic').classList.add('rec')}catch(e){addMsg('assistant','⚠ Microphone blocked: '+e.message)}}
+const micStop=()=>rec&&rec.state==='recording'&&rec.stop();
+$('mic').onmousedown=micStart;$('mic').onmouseup=micStop;$('mic').onmouseleave=micStop;$('mic').ontouchstart=e=>{e.preventDefault();micStart()};$('mic').ontouchend=micStop;
+
+// ---- real system stats
+const fmtUp=s=>`${Math.floor(s/86400)}d ${Math.floor(s%86400/3600)}h ${Math.floor(s%3600/60)}m`;
+async function sys(){try{const d=await j('/api/system');$('cpu').style.width=d.cpu+'%';$('ram').style.width=d.ram+'%';$('disk').style.width=d.disk+'%';
+$('cpuv').textContent=d.cpu+'%';$('ramv').textContent=`${d.ram_used_gb}/${d.ram_total_gb} GB`;$('diskv').textContent=d.disk+'%';
+$('down').textContent=d.down_kbs+' KB/s';$('upl').textContent=d.up_kbs+' KB/s';$('up').textContent=fmtUp(d.uptime_s);$('proc').textContent=d.processes}catch{}}
+setInterval(sys,2000);sys();setInterval(()=>$('clock').textContent=new Date().toLocaleString([], {dateStyle:'medium',timeStyle:'short'}),1000);
+
+// ---- tasks & memory
+async function tasks(){const l=await j('/api/tasks');const h=l.map(t=>`<div class="item ${t.done?'done':''}"><input type=checkbox ${t.done?'checked':''} onchange="tg(${t.id})"><span>${esc(t.title)}${t.due?' · '+t.due:''}</span><button onclick="dt(${t.id})">✕</button></div>`).join('')||'<small>No tasks yet.</small>';
+$('tasklist').innerHTML=h;$('rtasks').innerHTML=l.slice(0,6).map(t=>`<div class="item ${t.done?'done':''}"><span>${esc(t.title)}</span></div>`).join('')||'<small>No tasks yet.</small>'}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+window.tg=async i=>{await post(`/api/tasks/${i}/toggle`,{});tasks()};window.dt=async i=>{await j('/api/tasks/'+i,{method:'DELETE'});tasks()};
+window.addTask=async()=>{if(!$('newtask').value)return;await post('/api/tasks',{title:$('newtask').value,due:$('newdue').value});$('newtask').value='';tasks()};
+async function mems(){const l=await j('/api/memories');$('memlist').innerHTML=l.map(m=>`<div class="item"><input value="${esc(m.text)}" style="flex:1" onchange="em(${m.id},this.value)"><button onclick="dm(${m.id})">✕</button></div>`).join('')||'<small>Nothing stored.</small>';
+$('rmem').innerHTML=l.slice(0,5).map(m=>'• '+esc(m.text)).join('<br>')||'No memories stored.'}
+window.em=(i,v)=>post('/api/memories/'+i,{text:v},'PUT');window.dm=async i=>{await j('/api/memories/'+i,{method:'DELETE'});mems()};
+window.addMem=async()=>{if(!$('newmem').value)return;await post('/api/memories',{text:$('newmem').value});$('newmem').value='';mems()};
+
+// ---- learning
+$('learn').onclick=async()=>{try{await post('/api/learn',{topics:$('topics').value})}catch(e){$('lstat').textContent=e.message}};
+setInterval(async()=>{try{const s=await j('/api/learn');if(s.message!=='idle')$('lstat').textContent=s.message}catch{}},2000);
+
+// ---- settings & nav
+async function status(){const s=await j('/api/status');$('sAI').textContent=s.model;
+$('sCam').textContent=s.camera?'connected':s.error;
+$('sHand').textContent=s.hands.map(h=>`${h.hand} ${Math.round(h.x*100)}%,${Math.round(h.y*100)}%`).join(' | ')||'none'}
+setInterval(status,500);
+function show(v){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+const home=v==='home';['left','mid','right'].forEach(i=>$(i).style.display=home?'':'none');document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+if(v==='activity')j('/api/logs').then(l=>$('logs').innerHTML=l.map(e=>`<div class="item"><span>${new Date(e.ts*1000).toLocaleString()} — ${esc(e.event)}</span></div>`).join('')||'<small>No activity yet.</small>');
+if(v==='memory')mems();if(v==='tasks')tasks()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+j('/api/history').then(h=>h.forEach(m=>addMsg(m.role,m.content)));tasks();mems();status();
+</script></body></html>
