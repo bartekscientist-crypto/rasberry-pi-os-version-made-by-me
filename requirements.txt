@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+httpx
+psutil
+python-multipart
+python-dotenv
+faster-whisper
+
+pypdf

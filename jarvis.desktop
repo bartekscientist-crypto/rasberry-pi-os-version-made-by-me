@@ -1,0 +1,4 @@
+[Desktop Entry]
+Type=Application
+Name=JARVIS
+Exec=/opt/jarvis/venv/bin/python /opt/jarvis/window.py
