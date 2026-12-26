@@ -1,0 +1,45 @@
+name: Build JarvisOS
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
+      - name: Download Raspberry Pi OS (64-bit desktop)
+        run: |
+          curl -fL -o pi.img.xz https://downloads.raspberrypi.com/raspios_arm64_latest
+          unxz pi.img.xz
+      - name: Add Jarvis
+        run: |
+          sudo bash -e <<'BUILD'
+          truncate -s +8G pi.img
+          parted -s pi.img resizepart 2 100%
+          LOOP=$(losetup -fP --show pi.img)
+          e2fsck -fy ${LOOP}p2 || [ $? -le 1 ]
+          resize2fs ${LOOP}p2
+          mkdir root
+          mount ${LOOP}p2 root
+          mount ${LOOP}p1 root/boot/firmware
+          for d in dev dev/pts proc sys; do mount --bind /$d root/$d; done
+          mv root/etc/resolv.conf resolv.bak
+          cp -L /etc/resolv.conf root/etc/resolv.conf
+          mkdir root/opt/setup
+          cp -r jarvis.py window.py jarvis.desktop install.sh app root/opt/setup/
+          chroot root bash /opt/setup/install.sh
+          rm -rf root/opt/setup root/tmp/model.zip root/etc/resolv.conf
+          mv resolv.bak root/etc/resolv.conf
+          umount -R root
+          losetup -d $LOOP
+          BUILD
+      - name: Compress
+        run: |
+          sudo mv pi.img JarvisOS.img
+          sudo xz -T0 -3 JarvisOS.img
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JarvisOS
+          path: JarvisOS.img.xz
+          compression-level: 0
